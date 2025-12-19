@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photo to ANSI Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .upload-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .upload-area {
+            border: 3px dashed rgba(255, 255, 255, 0.5);
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .upload-area.dragover {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .controls {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        input[type="range"],
+        select {
+            width: 100%;
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+
+        input[type="range"] {
+            cursor: pointer;
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        select option {
+            background: #2a5298;
+            color: #fff;
+        }
+
+        .range-value {
+            text-align: center;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        button {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(76, 175, 80, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .preview-section {
+            display: none;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .preview-section.visible {
+            display: block;
+        }
+
+        .preview-section h2 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        #originalPreview {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .result-section {
+            display: none;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .result-section.visible {
+            display: block;
+        }
+
+        .result-section h2 {
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        #ansiOutput {
+            background: #000;
+            color: #0f0;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            white-space: pre;
+            font-family: 'Courier New', monospace;
+            font-size: 8px;
+            line-height: 1;
+            letter-spacing: 0;
+            box-shadow: inset 0 0 20px rgba(0,255,0,0.1);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+            font-size: 1.2em;
+        }
+
+        .loading.visible {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .upload-area {
+                padding: 20px;
+            }
+
+            #ansiOutput {
+                font-size: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📸 Photo to ANSI Converter</h1>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">Click to upload or drag & drop</div>
+                <div class="upload-hint">Supports JPG, PNG, GIF, BMP</div>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label for="widthSlider">Width (characters): <span class="range-value" id="widthValue">80</span></label>
+                    <input type="range" id="widthSlider" min="20" max="200" value="80">
+                </div>
+
+                <div class="control-group">
+                    <label for="charSet">Character Set:</label>
+                    <select id="charSet">
+                        <option value="standard">Standard (10 chars)</option>
+                        <option value="detailed" selected>Detailed (70 chars)</option>
+                        <option value="blocks">Block Elements</option>
+                        <option value="simple">Simple (. : + * #)</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="colorMode">Color Mode:</label>
+                    <select id="colorMode">
+                        <option value="ansi">ANSI Colors</option>
+                        <option value="grayscale" selected>Grayscale</option>
+                        <option value="truecolor">True Color</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="invertToggle">
+                        <input type="checkbox" id="invertToggle"> Invert Colors
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+            <h2>Original Image</h2>
+            <img id="originalPreview" alt="Original image">
+            <div class="action-buttons">
+                <button id="convertBtn">Convert to ANSI</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>Converting image...</div>
+        </div>
+
+        <div class="result-section" id="resultSection">
+            <h2>ANSI Art Result</h2>
+            <pre id="ansiOutput"></pre>
+            <div class="action-buttons">
+                <button id="copyBtn">Copy to Clipboard</button>
+                <button id="downloadBtn">Download as Text</button>
+                <button id="newImageBtn">Convert Another Image</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Character sets for ASCII art
+        const charSets = {
+            standard: ' .:-=+*#%@',
+            detailed: ' .\':,;~!>il1tfIcvzjLunxrYJCwqpdbkhaoQ0ZMGB8&%$#@',
+            blocks: ' ░▒▓█',
+            simple: ' .:+*#'
+        };
+
+        // ANSI color codes
+        const ansiColors = [
+            { code: 30, r: 0, g: 0, b: 0 },       // Black
+            { code: 31, r: 205, g: 49, b: 49 },   // Red
+            { code: 32, r: 13, g: 188, b: 121 },  // Green
+            { code: 33, r: 229, g: 229, b: 16 },  // Yellow
+            { code: 34, r: 36, g: 114, b: 200 },  // Blue
+            { code: 35, r: 188, g: 63, b: 188 },  // Magenta
+            { code: 36, r: 17, g: 168, b: 205 },  // Cyan
+            { code: 37, r: 229, g: 229, b: 229 }  // White
+        ];
+
+        // Elements
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const previewSection = document.getElementById('previewSection');
+        const originalPreview = document.getElementById('originalPreview');
+        const convertBtn = document.getElementById('convertBtn');
+        const resultSection = document.getElementById('resultSection');
+        const ansiOutput = document.getElementById('ansiOutput');
+        const loading = document.getElementById('loading');
+        const widthSlider = document.getElementById('widthSlider');
+        const widthValue = document.getElementById('widthValue');
+        const charSetSelect = document.getElementById('charSet');
+        const colorModeSelect = document.getElementById('colorMode');
+        const invertToggle = document.getElementById('invertToggle');
+        const copyBtn = document.getElementById('copyBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const newImageBtn = document.getElementById('newImageBtn');
+
+        let currentImage = null;
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                handleImageUpload(file);
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleImageUpload(file);
+            }
+        });
+
+        // Width slider
+        widthSlider.addEventListener('input', (e) => {
+            widthValue.textContent = e.target.value;
+        });
+
+        // Convert button
+        convertBtn.addEventListener('click', convertImage);
+
+        // Copy button
+        copyBtn.addEventListener('click', () => {
+            const text = ansiOutput.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                }, 2000);
+            });
+        });
+
+        // Download button
+        downloadBtn.addEventListener('click', () => {
+            const text = ansiOutput.textContent;
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ansi-art.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // New image button
+        newImageBtn.addEventListener('click', () => {
+            fileInput.value = '';
+            currentImage = null;
+            previewSection.classList.remove('visible');
+            resultSection.classList.remove('visible');
+        });
+
+        function handleImageUpload(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    currentImage = img;
+                    originalPreview.src = e.target.result;
+                    previewSection.classList.add('visible');
+                    resultSection.classList.remove('visible');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function convertImage() {
+            if (!currentImage) return;
+
+            loading.classList.add('visible');
+            resultSection.classList.remove('visible');
+
+            // Use setTimeout to allow UI to update
+            setTimeout(() => {
+                const width = parseInt(widthSlider.value);
+                const charSet = charSets[charSetSelect.value];
+                const colorMode = colorModeSelect.value;
+                const invert = invertToggle.checked;
+
+                const ansiArt = imageToAnsi(currentImage, width, charSet, colorMode, invert);
+
+                if (colorMode === 'grayscale') {
+                    ansiOutput.style.color = '#0f0';
+                    ansiOutput.textContent = ansiArt;
+                } else {
+                    ansiOutput.style.color = '';
+                    ansiOutput.innerHTML = ansiArt;
+                }
+
+                loading.classList.remove('visible');
+                resultSection.classList.add('visible');
+            }, 100);
+        }
+
+        function imageToAnsi(img, targetWidth, charSet, colorMode, invert) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Calculate height to maintain aspect ratio (chars are taller than wide)
+            const aspectRatio = img.height / img.width;
+            const targetHeight = Math.floor(targetWidth * aspectRatio * 0.5); // 0.5 for char aspect ratio
+
+            canvas.width = targetWidth;
+            canvas.height = targetHeight;
+
+            ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+            const imageData = ctx.getImageData(0, 0, targetWidth, targetHeight);
+            const pixels = imageData.data;
+
+            let result = '';
+
+            for (let y = 0; y < targetHeight; y++) {
+                for (let x = 0; x < targetWidth; x++) {
+                    const i = (y * targetWidth + x) * 4;
+                    const r = pixels[i];
+                    const g = pixels[i + 1];
+                    const b = pixels[i + 2];
+
+                    // Calculate brightness
+                    const brightness = (r + g + b) / 3;
+                    const normalizedBrightness = invert ? (255 - brightness) / 255 : brightness / 255;
+
+                    // Get character based on brightness
+                    const charIndex = Math.floor(normalizedBrightness * (charSet.length - 1));
+                    const char = charSet[charIndex];
+
+                    if (colorMode === 'grayscale') {
+                        result += char;
+                    } else if (colorMode === 'ansi') {
+                        const ansiColor = getClosestAnsiColor(r, g, b);
+                        result += `<span style="color: rgb(${ansiColor.r}, ${ansiColor.g}, ${ansiColor.b})">${char}</span>`;
+                    } else if (colorMode === 'truecolor') {
+                        result += `<span style="color: rgb(${r}, ${g}, ${b})">${char}</span>`;
+                    }
+                }
+                result += '\n';
+            }
+
+            return result;
+        }
+
+        function getClosestAnsiColor(r, g, b) {
+            let minDistance = Infinity;
+            let closestColor = ansiColors[0];
+
+            for (const color of ansiColors) {
+                const distance = Math.sqrt(
+                    Math.pow(r - color.r, 2) +
+                    Math.pow(g - color.g, 2) +
+                    Math.pow(b - color.b, 2)
+                );
+
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestColor = color;
+                }
+            }
+
+            return closestColor;
+        }
+    </script>
+</body>
+</html>
